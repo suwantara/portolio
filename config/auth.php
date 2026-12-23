@@ -6,6 +6,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Initial Administrator Email
+    |--------------------------------------------------------------------------
+    |
+    | Migrations only promote an existing account to administrator when this
+    | email is explicitly configured. New installations should use the
+    | app:create-admin command instead.
+    |
+    */
+
+    'initial_admin_email' => env('INITIAL_ADMIN_EMAIL'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Authentication Defaults
     |--------------------------------------------------------------------------
     |

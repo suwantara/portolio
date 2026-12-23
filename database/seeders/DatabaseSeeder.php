@@ -15,6 +15,12 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        if (! app()->environment(['local', 'testing'])) {
+            $this->command?->warn('Skipping example user seeding outside local/testing environments.');
+
+            return;
+        }
+
         // User::factory(10)->create();
 
         User::factory()->create([

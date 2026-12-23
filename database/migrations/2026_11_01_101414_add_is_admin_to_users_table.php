@@ -16,7 +16,13 @@ return new class extends Migration
             $table->boolean('is_admin')->default(false);
         });
 
-        DB::table('users')->orderBy('id')->limit(1)->update(['is_admin' => true]);
+        $initialAdminEmail = config('auth.initial_admin_email');
+
+        if (is_string($initialAdminEmail) && trim($initialAdminEmail) !== '') {
+            DB::table('users')
+                ->whereRaw('lower(email) = ?', [strtolower(trim($initialAdminEmail))])
+                ->update(['is_admin' => true]);
+        }
     }
 
     /**
