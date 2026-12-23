@@ -62,3 +62,38 @@ test('users are rate limited', function () {
 
     $response->assertTooManyRequests();
 });
+
+test('login sets a remember cookie only when remember is checked', function () {
+    $user = User::factory()->create();
+
+    $withoutRemember = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $withoutRemember->assertRedirect();
+
+    $rememberCookies = collect($withoutRemember->headers->getCookies())
+        ->filter(fn ($cookie) => str_starts_with($cookie->getName(), 'remember_'));
+
+    expect($rememberCookies)->toHaveCount(0);
+
+    app('session')->forgetDrivers();
+    app('auth')->forgetGuards();
+    app()->forgetInstance('auth.driver');
+    app()->forgetInstance('session.store');
+    $this->defaultCookies = [];
+
+    $withRemember = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+        'remember' => 'on',
+    ]);
+
+    $withRemember->assertRedirect();
+
+    $rememberCookies = collect($withRemember->headers->getCookies())
+        ->filter(fn ($cookie) => str_starts_with($cookie->getName(), 'remember_'));
+
+    expect($rememberCookies)->toHaveCount(1);
+});
