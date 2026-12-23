@@ -36,3 +36,6 @@ jobs:
 
       - name: Run CI Checks
         run: composer ci:check
+
+      - name: Run Browser Security Tests
+        run: CSP_MODE=enforce npm run test:browser
