@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Actions\RevokeUserSessions;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
@@ -12,6 +13,8 @@ use Inertia\Response;
 
 class SecurityController extends Controller
 {
+    public function __construct(private RevokeUserSessions $revokeUserSessions) {}
+
     /**
      * Show the user's security settings page.
      */
@@ -32,6 +35,11 @@ class SecurityController extends Controller
         $request->user()->update([
             'password' => $request->password,
         ]);
+
+        $this->revokeUserSessions->handle(
+            $request->user(),
+            $request->session()->getId(),
+        );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
 

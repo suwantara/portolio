@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->trustHosts();
         $middleware->trustProxies(at: '*');
+        $middleware->authenticateSessions();
 
         $middleware->web(append: [
             HandleAppearance::class,
