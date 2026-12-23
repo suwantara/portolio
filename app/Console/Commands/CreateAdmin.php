@@ -12,7 +12,7 @@ use Illuminate\Validation\Rules\Password;
 #[Signature('app:create-admin
     {email : The email address for the administrator}
     {--name=Administrator : The name for the administrator}
-    {--password= : The password for the administrator}')]
+    {--password-stdin : Read the password from standard input}')]
 #[Description('Create the administrator account')]
 class CreateAdmin extends Command
 {
@@ -23,7 +23,11 @@ class CreateAdmin extends Command
     {
         $email = (string) $this->argument('email');
         $name = (string) $this->option('name');
-        $password = (string) ($this->option('password') ?: $this->secret('Password'));
+        $password = $this->resolvePassword();
+
+        if ($password === null) {
+            return self::FAILURE;
+        }
 
         $validator = Validator::make(compact('name', 'email', 'password'), [
             'name' => ['required', 'string', 'max:255'],
@@ -57,5 +61,34 @@ class CreateAdmin extends Command
         $this->info("Administrator [{$email}] created.");
 
         return self::SUCCESS;
+    }
+
+    private function resolvePassword(): ?string
+    {
+        if ($this->option('password-stdin')) {
+            $input = stream_get_contents(STDIN);
+
+            if ($input === false || $input === '') {
+                $this->error('No password received on standard input.');
+
+                return null;
+            }
+
+            return rtrim($input, "\r\n");
+        }
+
+        $environmentPassword = getenv('ADMIN_PASSWORD');
+
+        if (is_string($environmentPassword) && $environmentPassword !== '') {
+            return $environmentPassword;
+        }
+
+        if (! $this->input->isInteractive()) {
+            $this->error('No password provided. Use --password-stdin, set ADMIN_PASSWORD, or run interactively.');
+
+            return null;
+        }
+
+        return (string) $this->secret('Password');
     }
 }
