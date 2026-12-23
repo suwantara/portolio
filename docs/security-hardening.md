@@ -119,7 +119,9 @@ locally; they remain staging checks.
 
 ## 6. Supervisor and runtime user
 
-- `php-fpm` runs as `www-data` via `docker/supervisord.conf`.
+- `php-fpm` master runs as root via `docker/supervisord.conf` so it can open `/proc/self/fd/2`
+  for stderr; forcing it to `www-data` fails with `Permission denied (13)` (exit 78). Its pool
+  workers still drop to `www-data`.
 - Nginx workers already drop to `www-data`; the Nginx master and `supervisord` remain root because
   the container listens on privileged port 80 and the entrypoint needs root to fix volume
   ownership. Fully non-root Supervisor would require an unprivileged Nginx/high port and changing

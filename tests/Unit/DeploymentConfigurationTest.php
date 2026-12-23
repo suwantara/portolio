@@ -15,6 +15,14 @@ test('deployment environment examples document the migration toggle', function (
     }
 });
 
+test('supervisor does not force the php-fpm master to run as www-data', function () {
+    $config = file_get_contents(dirname(__DIR__, 2).'/docker/supervisord.conf');
+
+    expect($config)
+        ->toMatch('/^\[program:php-fpm\]/m')
+        ->not->toMatch('/^\[program:php-fpm\](?:(?!^\[)[\s\S])*?^user=www-data$/m');
+});
+
 test('container images are pinned by digest', function () {
     $dockerfile = file_get_contents(dirname(__DIR__, 2).'/Dockerfile');
     $compose = file_get_contents(dirname(__DIR__, 2).'/docker-compose.yml');
