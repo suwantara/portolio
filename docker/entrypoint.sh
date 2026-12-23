@@ -18,7 +18,7 @@ if [ ! -L public/storage ]; then
 fi
 
 if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
-    php artisan migrate --force
+    php artisan app:migrate-locked
 fi
 
 php artisan optimize
