@@ -60,7 +60,7 @@ The command prompts for the password without echoing it. The password must be at
 printf '%s' "$ADMIN_PASSWORD" | php artisan app:create-admin admin@example.com --name="Admin" --password-stdin
 ```
 
-For existing deployments migrated from older versions, verify the administrator account manually before removing any roles; the old migration promoted the first user automatically. Fresh installs should set `INITIAL_ADMIN_EMAIL` only when an explicit migration-time promotion of an existing account is required. Administrators are redirected to `/settings/portfolio` after login and can edit the portfolio, gallery, media, and social links there.
+For automation, prefer `--password-stdin` (or `ADMIN_PASSWORD`) with `--no-interaction`; a command with non-TTY stdin and no password source fails fast instead of hanging. For existing deployments migrated from older versions, verify the administrator account manually before removing any roles; the old migration promoted the first user automatically. Fresh installs should set `INITIAL_ADMIN_EMAIL` only when an explicit migration-time promotion of an existing account is required. Administrators are redirected to `/settings/portfolio` after login and can edit the portfolio, gallery, media, and social links there.
 
 The example seeder only creates `test@example.com` in `local` and `testing`; it is skipped in production. See `docs/security-hardening.md` for the full hardening notes (session revocation, CSP Report-Only rollout, pinned image digests, Supervisor/non-root behavior, multi-replica migrations, and operator follow-ups).
 
@@ -117,7 +117,7 @@ Dokploy adds `docker-compose.yml`, `docker/healthcheck.sh`, and `.env.dokploy.ex
     - keep `INERTIA_SSR_ENABLED=false` because there is no SSR service
     - keep `QUEUE_CONNECTION=sync` because there is no queue worker
 3. Add a domain to the `web` service on port `80`, enable HTTPS/Let's Encrypt, and point the DNS A record at the VPS.
-4. Deploy. The entrypoint runs migrations and starts Nginx plus PHP-FPM; the healthcheck uses `/up`.
+4. Deploy. The entrypoint runs migrations and starts Nginx plus PHP-FPM; the healthcheck uses `/up`. Set `RUN_MIGRATIONS=false` in `.env` if migrations are run once per release instead of by every replica.
 5. Create the admin from the Compose **Terminal** (select the `web` service):
 
     ```bash

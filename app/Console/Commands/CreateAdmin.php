@@ -8,6 +8,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
+use Symfony\Component\Console\Input\ArgvInput;
 
 #[Signature('app:create-admin
     {email : The email address for the administrator}
@@ -85,6 +86,12 @@ class CreateAdmin extends Command
 
         if (! $this->input->isInteractive()) {
             $this->error('No password provided. Use --password-stdin, set ADMIN_PASSWORD, or run interactively.');
+
+            return null;
+        }
+
+        if ($this->input instanceof ArgvInput && (! defined('STDIN') || ! @stream_isatty(STDIN))) {
+            $this->error('No password provided: standard input is not a TTY. Use --password-stdin, set ADMIN_PASSWORD, or pass --no-interaction in automation.');
 
             return null;
         }

@@ -52,7 +52,10 @@ SELECT id, email, created_at FROM users WHERE email = 'test@example.com';
 - Password reset (`ResetUserPassword`) saves the new password and revokes stored sessions; Fortify
   rotates the remember token.
 - Password change in Settings (`SecurityController`) revokes other sessions and keeps the current
-  session active. Its remember cookie refresh is handled by the guard/middleware.
+  session active. It does not refresh or reissue remember cookies; an existing remember cookie is
+  rejected fail-safe on its next use by the password-hash check in the guard/`auth.session`.
+  `remember_token` is not rotated on a settings password change to avoid disturbing the current
+  session; password reset continues to rotate it through Fortify.
 
 Driver behavior:
 
@@ -103,6 +106,7 @@ Resolved from Docker Hub for the tags already in use:
 - `postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5`
 - `composer:2@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e`
 - `node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e`
+- `php:8.5.13-fpm-bookworm@sha256:b339335d5afbf13a15433bfb93fc3030942c7f922b512fe4dd2341854c825daa`
 
 `.github/dependabot.yml` now covers `docker`, `composer`, `npm`, and `github-actions` weekly with a
 5-day cooldown. Digest updates require a deliberate review: let Dependabot open the PR, or resolve
@@ -133,7 +137,10 @@ an advisory lock (`pg_advisory_lock(831627487392615041)`) before running migrati
 afterward; on other drivers it falls back to normal `migrate --force`. Replicas starting together
 wait instead of racing, and a crashed process releases the lock when its DB session ends.
 `RUN_MIGRATIONS=false` still disables startup migrations if release orchestration runs them
-separately. The command was covered by a SQLite smoke test locally; concurrent replicas on
+separately; `docker-compose.yml` now reads `${RUN_MIGRATIONS:-true}` and therefore honors
+`RUN_MIGRATIONS=false` from `.env` (it is no longer hardcoded in the compose file). A static test
+guards this interpolation, and `docker compose config` with a dummy `.env` verifies the resolved
+value. The command was covered by a SQLite smoke test locally; concurrent replicas on
 PostgreSQL require staging verification. `migrate --isolated` was not used because its cache lock
 table may not exist on a fresh database.
 
@@ -151,14 +158,16 @@ php artisan app:create-admin admin@example.com
 ```
 
 `ADMIN_PASSWORD` is accepted for platforms that inject secrets as environment variables. In
-non-interactive mode with neither input source the command fails safely without creating an account
-and without hanging. Existing scripts using `--password=...` must be updated.
+non-interactive mode, or when standard input is not a TTY, the command fails fast without creating
+an account or hanging; the hidden prompt only runs for an interactive TTY. Automation should pass
+`--no-interaction` with `--password-stdin`/`ADMIN_PASSWORD` (or pipe `--password-stdin`) rather than
+an open stdin pipe. Existing scripts using `--password=...` must be updated.
 
 ## 9. Remaining staging/manual checks
 
 - Audit existing `is_admin` accounts and correct only after owner verification.
 - Check production/staging seeding history and remove/rotate any example accounts.
-- Build/push the Docker image with pinned digests and verify PostgreSQL 18 backup/restore.
+- Build/push the Docker image with pinned digests (including PHP) and verify PostgreSQL 18 backup/restore.
 - Test Supervisor/Nginx/PHP-FPM startup and volume write permissions in the container.
 - Test concurrent migrations with more than one replica against PostgreSQL.
 - Collect CSP Report-Only reports and stage the enforcing switch.

@@ -84,3 +84,74 @@ test('it rejects a weak password', function () {
 
     expect(User::where('email', 'admin@example.com')->exists())->toBeFalse();
 });
+
+test('it fails fast when stdin is an open non tty pipe without no interaction', function () {
+    putenv('ADMIN_PASSWORD');
+
+    $environment = array_merge(
+        array_filter(
+            getenv(),
+            fn ($value) => is_string($value) && $value !== '',
+        ),
+        [
+            'APP_ENV' => 'testing',
+            'ADMIN_PASSWORD' => '',
+            'DB_CONNECTION' => 'sqlite',
+            'DB_DATABASE' => ':memory:',
+            'CACHE_STORE' => 'array',
+            'SESSION_DRIVER' => 'array',
+        ],
+    );
+
+    $process = proc_open(
+        [PHP_BINARY, base_path('artisan'), 'app:create-admin', 'blocked@example.com'],
+        [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+        $pipes,
+        base_path(),
+        $environment,
+    );
+
+    expect($process)->toBeResource();
+
+    try {
+        stream_set_blocking($pipes[1], false);
+        stream_set_blocking($pipes[2], false);
+
+        $output = '';
+        $exitCode = null;
+        $deadline = microtime(true) + 5;
+
+        while (microtime(true) < $deadline) {
+            $output .= (string) stream_get_contents($pipes[1]);
+            $output .= (string) stream_get_contents($pipes[2]);
+
+            $status = proc_get_status($process);
+
+            if (! $status['running']) {
+                $exitCode = $status['exitcode'];
+                break;
+            }
+
+            usleep(50_000);
+        }
+
+        $output .= (string) stream_get_contents($pipes[1]);
+        $output .= (string) stream_get_contents($pipes[2]);
+
+        if ($exitCode === null) {
+            proc_terminate($process);
+            $this->fail("Command hung waiting for stdin:\n".$output);
+        }
+    } finally {
+        foreach ($pipes as $pipe) {
+            if (is_resource($pipe)) {
+                fclose($pipe);
+            }
+        }
+
+        $closeCode = proc_close($process);
+    }
+
+    expect($exitCode === -1 ? $closeCode : $exitCode)->not->toBe(0)
+        ->and($output)->toContain('standard input is not a TTY');
+});

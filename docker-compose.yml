@@ -13,7 +13,7 @@ services:
         expose:
             - '80'
         environment:
-            RUN_MIGRATIONS: 'true'
+            RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
         depends_on:
             postgres:
                 condition: service_healthy

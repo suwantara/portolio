@@ -2,10 +2,10 @@
 
 FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS node
 
-# Pin PHP patch eksak untuk build yang deterministik. Naikkan secara sadar
-# saat patch baru keluar (cek https://endoflife.date/api/php.json atau
-# https://hub.docker.com/_/php/tags?name=8.5).
-FROM php:8.5.13-fpm-bookworm AS app
+# Pin PHP patch + digest untuk build yang deterministik. Naikkan secara sadar
+# saat patch baru keluar (Dependabot Docker atau cek https://endoflife.date/api/php.json /
+# https://hub.docker.com/_/php/tags?name=8.5, lalu resolve digest tag dari registry).
+FROM php:8.5.13-fpm-bookworm@sha256:b339335d5afbf13a15433bfb93fc3030942c7f922b512fe4dd2341854c825daa AS app
 
 ARG APP_URL=/
 
