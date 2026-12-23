@@ -33,6 +33,22 @@ class SecurityHeaders
             'camera=(), microphone=(), geolocation=()',
         );
 
+        $csp = config('security.csp', []);
+
+        if (($csp['enabled'] ?? false) && is_string($csp['policy'] ?? null) && $csp['policy'] !== '') {
+            $policy = $csp['policy'];
+
+            if (is_string($csp['report_uri'] ?? null) && $csp['report_uri'] !== '') {
+                $policy .= '; report-uri '.$csp['report_uri'];
+            }
+
+            $header = ($csp['mode'] ?? 'report-only') === 'enforce'
+                ? 'Content-Security-Policy'
+                : 'Content-Security-Policy-Report-Only';
+
+            $response->headers->set($header, $policy);
+        }
+
         if ($request?->isSecure() && app()->isProduction()) {
             $response->headers->set(
                 'Strict-Transport-Security',
